@@ -34,7 +34,7 @@ public interface IGregtechBlockEntity extends ISyncManaged, ITickSubscription, I
     default void notifyBlockUpdate() {
         if (isChunkUnloaded()) return;
         if (getLevel() != null) {
-            getLevel().updateNeighborsAt(getBlockPos(), getLevel().getBlockState(getBlockPos()).getBlock());
+            getLevel().updateNeighborsAt(getBlockPos(), getBlockState().getBlock());
         }
     }
 

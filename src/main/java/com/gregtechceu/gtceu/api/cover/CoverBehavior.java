@@ -126,8 +126,7 @@ public abstract class CoverBehavior implements ISyncManaged, IToolGridHighlight,
         coverHolder.notifyBlockUpdate();
         var level = coverHolder.getLevel();
         if (level != null) {
-            BlockPos poweredPos = coverHolder.getBlockPos().relative(attachedSide);
-            level.updateNeighborsAt(poweredPos, level.getBlockState(poweredPos).getBlock());
+            level.updateNeighbourForOutputSignal(coverHolder.getBlockPos(), coverHolder.getBlockState().getBlock());
         }
     }
 

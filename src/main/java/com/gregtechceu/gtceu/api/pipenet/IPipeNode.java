@@ -119,8 +119,6 @@ public interface IPipeNode<PipeType extends Enum<PipeType> & IPipeType<NodeDataT
         return null;
     }
 
-    void notifyBlockUpdate();
-
     default void serverTick() {}
 
     @Override

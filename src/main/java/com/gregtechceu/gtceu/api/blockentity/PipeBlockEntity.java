@@ -72,7 +72,7 @@ public abstract class PipeBlockEntity<PipeType extends Enum<PipeType> & IPipeTyp
     @SaveField
     @RerenderOnChanged
     private int blockedConnections = Node.ALL_CLOSED;
-    private NodeDataType cachedNodeData;
+    private @Nullable NodeDataType cachedNodeData;
 
     @SaveField
     @SyncToClient
@@ -299,7 +299,7 @@ public abstract class PipeBlockEntity<PipeType extends Enum<PipeType> & IPipeTyp
 
     @Override
     public void notifyBlockUpdate() {
-        getLevel().updateNeighborsAt(getBlockPos(), getPipeBlock());
+        IPipeNode.super.notifyBlockUpdate();
         getPipeBlock().updateActiveNodeStatus(getLevel(), getBlockPos(), this);
     }
 
