@@ -47,6 +47,7 @@
         "BlockPropertiesAccessor",
         "BlockStateAccessor",
         "ChunkGeneratorMixin",
+        "ComparatorBlockMixin",
         "EntityMixin",
         "FluidStackAccessor",
         "GrowingPlantBlockAccessor",

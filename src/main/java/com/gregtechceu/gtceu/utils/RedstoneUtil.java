@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.utils;
 
+import net.minecraft.util.Mth;
+
 import java.math.BigInteger;
 
 public class RedstoneUtil {
@@ -16,14 +18,12 @@ public class RedstoneUtil {
      */
 
     public static int computeRedstoneBetweenValues(float value, float maxValue, float minValue, boolean isInverted) {
-        if (value >= maxValue) return isInverted ? 0 : 15;
-        else if (value <= minValue) return isInverted ? 15 : 0;
+        if (value >= maxValue) return !isInverted ? 15 : 0;
+        else if (value <= minValue) return !isInverted ? 0 : 15;
 
-        float ratio;
-        if (isInverted) ratio = 15 * (maxValue - value) / (maxValue - minValue);
-        else ratio = 15 * (value - minValue) / (maxValue - minValue);
-
-        return Math.round(ratio);
+        float ratio = Mth.inverseLerp(value, minValue, maxValue);
+        if (isInverted) ratio = 1 - ratio;
+        return Math.round(15.0f * ratio);
     }
 
     public static int computeRedstoneBetweenValues(BigInteger value, BigInteger maxValue, BigInteger minValue,

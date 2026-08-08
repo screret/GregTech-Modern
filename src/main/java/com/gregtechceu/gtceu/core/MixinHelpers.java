@@ -46,6 +46,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.storage.loot.IntRange;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -60,6 +61,7 @@ import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import dev.latvian.mods.kubejs.util.RegistryAccessContainer;
 import org.apache.logging.log4j.util.TriConsumer;
@@ -405,6 +407,15 @@ public class MixinHelpers {
 
             gtExtensions.setFlowingTexture(value.getBuilder().flowing());
             gtExtensions.setStillTexture(value.getBuilder().still());
+        }
+    }
+
+    public static boolean hasAnalogOutputSignalHelper(BlockState state, Level level, BlockPos pos,
+                                                      Operation<Boolean> original) {
+        if (state.getBlock() instanceof IExtendedAnalogSignalQueryable signalQueryable) {
+            return signalQueryable.hasAnalogOutputSignal(state, level, pos);
+        } else {
+            return original.call(state);
         }
     }
 

@@ -969,6 +969,10 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     /**
      * Gets the direct output signal at a specific side
      *
+     * <p>
+     * NOTE: directions in redstone signal related methods are backwards, so this method
+     * checks for the signal emitted in the <i>opposite</i> direction of the one given.
+     *
      * @param side Side
      * @return Direct output signal
      */
@@ -990,14 +994,27 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     }
 
     /**
+     * {@return whether this block has an analog output signal}
+     */
+    public boolean hasAnalogOutputSignal() {
+        for (var trait : getTraitHolder().getTraitsByInterface(IRedstoneSignalTrait.class)) {
+            if (trait.hasAnalogOutputSignal()) return true;
+        }
+
+        return false;
+    }
+
+    /**
      * Gets the analog (comparator) output signal
      *
      * @return Analog output signal.
      */
     public int getAnalogOutputSignal() {
-        var signal = 0;
+        int signal = 0;
         for (var trait : getTraitHolder().getTraitsByInterface(IRedstoneSignalTrait.class)) {
-            signal = Math.max(signal, trait.getAnalogOutputSignal());
+            if (trait.hasAnalogOutputSignal()) {
+                signal = Math.max(signal, trait.getAnalogOutputSignal());
+            }
         }
 
         return signal;

@@ -2,6 +2,7 @@ package com.gregtechceu.gtceu.core.mixins;
 
 import com.gregtechceu.gtceu.api.multiblock.MultiblockWorldSavedData;
 import com.gregtechceu.gtceu.api.multiblock.pattern.PatternState;
+import com.gregtechceu.gtceu.core.MixinHelpers;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +13,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -80,5 +84,16 @@ public abstract class LevelMixin implements LevelAccessor {
                         .executeBlocking(() -> patternState.onBlockStateChanged(pos, oldState, newState));
             }
         }
+    }
+
+    @WrapOperation(method = "markAndNotifyBlock",
+              at = @At(value = "INVOKE",
+                      target = "Lnet/minecraft/world/level/block/state/BlockState;hasAnalogOutputSignal()Z",
+                      remap = true),
+              remap = false)
+    private boolean gtceu$checkExtendedAnalogSignal(BlockState newState,
+                                                    Operation<Boolean> original,
+                                                    @Local(argsOnly = true) BlockPos pos) {
+        return MixinHelpers.hasAnalogOutputSignalHelper(newState, (Level) (Object) this, pos, original);
     }
 }

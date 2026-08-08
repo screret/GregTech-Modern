@@ -4,7 +4,9 @@ import net.minecraft.core.Direction;
 
 import org.jetbrains.annotations.Nullable;
 
-// Trait for adding custom redstone signal outputs
+/**
+ * Trait for adding custom redstone signal outputs
+ */
 public interface IRedstoneSignalTrait {
 
     /**
@@ -20,11 +22,22 @@ public interface IRedstoneSignalTrait {
     /**
      * Gets the direct output signal at a specific side
      *
+     * <p>
+     * NOTE: directions in redstone signal related methods are backwards, so this method
+     * checks for the signal emitted in the <i>opposite</i> direction of the one given.
+     *
      * @param side Side
      * @return Direct output signal
      */
     default int getOutputDirectSignal(@Nullable Direction side) {
         return 0;
+    }
+
+    /**
+     * {@return whether this block has an analog (coparator) output signal}
+     */
+    default boolean hasAnalogOutputSignal() {
+        return false;
     }
 
     /**

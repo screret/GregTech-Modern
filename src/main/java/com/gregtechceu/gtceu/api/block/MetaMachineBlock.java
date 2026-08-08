@@ -18,6 +18,7 @@ import com.gregtechceu.gtceu.api.misc.EnergyInfoProviderList;
 import com.gregtechceu.gtceu.api.misc.LaserContainerList;
 import com.gregtechceu.gtceu.api.sync_system.managed.ManagedSyncEntityBlock;
 import com.gregtechceu.gtceu.common.machine.owner.MachineOwner;
+import com.gregtechceu.gtceu.core.IExtendedAnalogSignalQueryable;
 import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -67,10 +68,9 @@ import java.util.List;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-@SuppressWarnings("deprecation")
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
-public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
+public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock, IExtendedAnalogSignalQueryable {
 
     @Getter
     public final MachineDefinition definition;
@@ -349,6 +349,13 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
         var machine = MetaMachine.getMachine(level, pos);
         if (machine == null) return 0;
         return machine.getOutputDirectSignal(direction);
+    }
+
+    @Override
+    public boolean hasAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        var machine = MetaMachine.getMachine(level, pos);
+        if (machine == null) return false;
+        return machine.hasAnalogOutputSignal();
     }
 
     @Override
