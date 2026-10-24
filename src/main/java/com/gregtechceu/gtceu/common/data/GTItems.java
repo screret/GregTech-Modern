@@ -2094,13 +2094,6 @@ public class GTItems {
         }
     }
 
-    public static ItemEntry<ComponentItem> TURBINE_ROTOR = REGISTRATE.item("turbine_rotor", ComponentItem::create)
-            .lang("%s Turbine Rotor")
-            .properties(p -> p.stacksTo(1))
-            .model((ctx, prov) -> createTextureModel(ctx, prov, GTCEu.id("item/tools/turbine")))
-            .color(() -> IMaterialPartItem::getItemStackColor)
-            .onRegister(attach(new TurbineRotorBehaviour())).register();
-
     public static ItemEntry<ComponentItem> NEURO_PROCESSOR = REGISTRATE
             .item("neuro_processing_unit", ComponentItem::new)
             .transform(nameAndTooltip("Neuro Processing Unit", "Neuro CPU"))
