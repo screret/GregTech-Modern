@@ -442,6 +442,7 @@ public class GTMuiWidgets {
                 .tooltip(r -> {
                     r.addFromItem(cover.getAttachItem());
                     r.addLine(
+                            // FIXME the direction isn't translated
                             Component.translatable("gui.gtceu.cover.direction", cover.attachedSide.getSerializedName())
                                     .withStyle(ChatFormatting.DARK_PURPLE));
                 })
@@ -825,6 +826,7 @@ public class GTMuiWidgets {
                     if (this.buttonTooltipSupplier != null) {
                         button.addTooltipLine(Text.comp(buttonTooltipSupplier.apply(enumVal).get()));
                     } else if (enumVal instanceof StringRepresentable serializable) {
+                        // FIXME THIS IS NEVER THE CORRECT VALUE TO USE. IT WILL MOST LIKELY NOT HAVE A TRANSLATION ATTACHED.
                         button.addTooltipLine(Text.lang(serializable.getSerializedName()));
                     }
                     row.child(button);
