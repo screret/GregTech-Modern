@@ -250,7 +250,6 @@ public class CommonEventListener {
             TaskHandler.onTickUpdate(serverLevel);
             if (ConfigHolder.INSTANCE.gameplay.environmentalHazards) {
                 EnvironmentalHazardSavedData.getOrCreate(serverLevel).tick();
-                LocalizedHazardSavedData.getOrCreate(serverLevel).tick();
             }
         }
     }
