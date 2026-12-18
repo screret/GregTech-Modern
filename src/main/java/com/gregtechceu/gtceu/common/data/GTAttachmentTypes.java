@@ -2,8 +2,8 @@ package com.gregtechceu.gtceu.common.data;
 
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.item.spoilage.BlockSpoilTicker;
-import com.gregtechceu.gtceu.common.capability.LevelEnvironmentalHazards.ChunkHazards;
-import com.gregtechceu.gtceu.common.capability.MedicalConditionTracker;
+import com.gregtechceu.gtceu.common.medicalcondition.LevelEnvironmentalHazards.ChunkHazards;
+import com.gregtechceu.gtceu.common.medicalcondition.MedicalConditionTracker;
 import com.gregtechceu.gtceu.utils.codec.MoreAttachmentBuilders;
 
 import net.minecraft.world.entity.player.Player;

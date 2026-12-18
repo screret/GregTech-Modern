@@ -1,7 +1,8 @@
-package com.gregtechceu.gtceu.common.capability;
+package com.gregtechceu.gtceu.common.medicalcondition;
 
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.data.medicalcondition.MedicalCondition;
+import com.gregtechceu.gtceu.common.medicalcondition.MedicalConditionTracker;
 import com.gregtechceu.gtceu.gametest.util.TestUtils;
 
 import net.minecraft.core.Holder;
