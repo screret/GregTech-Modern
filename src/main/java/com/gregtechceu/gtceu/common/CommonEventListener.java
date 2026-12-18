@@ -27,7 +27,7 @@ import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.client.TooltipsHandler;
 import com.gregtechceu.gtceu.common.capability.EnvironmentalHazardSavedData;
-import com.gregtechceu.gtceu.common.capability.LocalizedHazardSavedData;
+import com.gregtechceu.gtceu.common.capability.EnvironmentalHazardSavedData.HazardZone;
 import com.gregtechceu.gtceu.common.capability.MedicalConditionTracker;
 import com.gregtechceu.gtceu.common.capability.WorldIDSaveData;
 import com.gregtechceu.gtceu.common.commands.GTCommands;
@@ -65,6 +65,7 @@ import com.gregtechceu.gtceu.utils.TaskHandler;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -205,12 +206,11 @@ public class CommonEventListener {
             return;
         }
 
-        var material = hazardMaterial.map(UnaryOperator.identity(), MaterialEntry::material);
-
+        Material material = hazardMaterial.map(UnaryOperator.identity(), MaterialEntry::material);
         HazardProperty property = material.getProperty(PropertyKey.HAZARD);
-        if (property.hazardTrigger == HazardProperty.HazardTrigger.CONSUMPTION) {
-            hazardMaterial.ifLeft(m -> tracker.progressRelatedCondition(m, 1));
-            hazardMaterial.ifRight(m -> tracker.progressRelatedCondition(m, 1));
+        if (property != null && property.hazardTrigger == HazardProperty.HazardTrigger.CONSUMPTION) {
+            hazardMaterial.ifLeft(m -> tracker.progressRelatedCondition(m, 1))
+                    .ifRight(m -> tracker.progressRelatedCondition(m, 1));
         }
     }
 
@@ -294,7 +294,7 @@ public class CommonEventListener {
 
         if (ConfigHolder.INSTANCE.gameplay.environmentalHazards) {
             ServerLevel level = serverPlayer.serverLevel();
-            var data = EnvironmentalHazardSavedData.getOrCreate(level);
+            EnvironmentalHazardSavedData data = EnvironmentalHazardSavedData.getOrCreate(level);
             PacketDistributor.sendToPlayer(serverPlayer, new SPacketSyncLevelHazards(data.getHazardZones()));
         }
         CapeRegistry.detectNewCapes(serverPlayer);
@@ -507,34 +507,46 @@ public class CommonEventListener {
         if (!ConfigHolder.INSTANCE.gameplay.environmentalHazards) {
             return;
         }
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
 
-        ServerLevel newLevel = event.getEntity().getServer().getLevel(event.getTo());
-        var data = EnvironmentalHazardSavedData.getOrCreate(newLevel);
-        PacketDistributor.sendToPlayer((ServerPlayer) event.getEntity(),
-                new SPacketSyncLevelHazards(data.getHazardZones()));
+        @SuppressWarnings("DataFlowIssue") // a ServerPlayer's server cannot be null
+        ServerLevel newLevel = player.getServer().getLevel(event.getTo());
+        assert newLevel != null;
+        EnvironmentalHazardSavedData data = EnvironmentalHazardSavedData.getOrCreate(newLevel);
+        PacketDistributor.sendToPlayer(player, new SPacketSyncLevelHazards(data.getHazardZones()));
     }
 
     @SubscribeEvent
     public static void onChunkWatch(ChunkWatchEvent.Watch event) {
-        ChunkPos pos = event.getPos();
+        ServerLevel level = event.getLevel();
+        ChunkPos chunkPos = event.getPos();
         ServerPlayer player = event.getPlayer();
-        var data = EnvironmentalHazardSavedData.getOrCreate(event.getLevel());
+        EnvironmentalHazardSavedData data = EnvironmentalHazardSavedData.getOrCreate(level);
 
-        var zone = data.getZoneByPos(pos);
-        if (zone != null) {
-            PacketDistributor.sendToPlayer(player, new SPacketAddHazardZone(pos, zone));
+        for (int y = level.getMinSection(); y < level.getMaxSection(); y++) {
+            SectionPos pos = SectionPos.of(chunkPos, y);
+            HazardZone zone = data.getZoneByPos(pos);
+            if (zone != null) {
+                PacketDistributor.sendToPlayer(player, new SPacketAddHazardZone(pos, zone));
+            }
         }
     }
 
     @SubscribeEvent
     public static void onChunkUnWatch(ChunkWatchEvent.UnWatch event) {
-        ChunkPos pos = event.getPos();
+        ServerLevel level = event.getLevel();
+        ChunkPos chunkPos = event.getPos();
         ServerPlayer player = event.getPlayer();
-        var data = EnvironmentalHazardSavedData.getOrCreate(event.getLevel());
+        EnvironmentalHazardSavedData data = EnvironmentalHazardSavedData.getOrCreate(level);
 
-        var zone = data.getZoneByPos(pos);
-        if (zone != null) {
-            PacketDistributor.sendToPlayer(player, new SPacketRemoveHazardZone(pos));
+        for (int y = level.getMinSection(); y < level.getMaxSection(); y++) {
+            SectionPos pos = SectionPos.of(chunkPos, y);
+            HazardZone zone = data.getZoneByPos(pos);
+            if (zone != null) {
+                PacketDistributor.sendToPlayer(player, new SPacketRemoveHazardZone(pos));
+            }
         }
     }
 
@@ -592,6 +604,7 @@ public class CommonEventListener {
 
         if (stack.has(GTDataComponents.MONITOR_TARGET)) {
             GlobalPosWithRot target = stack.get(GTDataComponents.MONITOR_TARGET);
+            @SuppressWarnings("DataFlowIssue")
             BlockPos pos = target.pos();
             event.addTooltipLines(Component.translatable(
                     "gtceu.tooltip.wireless_transmitter_bind",
@@ -605,6 +618,7 @@ public class CommonEventListener {
         }
         if (!stack.has(GTDataComponents.RESEARCH_ITEM) && stack.has(GTDataComponents.DATA_COPY_POS)) {
             BlockPos pos = stack.get(GTDataComponents.DATA_COPY_POS);
+            // noinspection DataFlowIssue
             event.addTooltipLines(Component.translatable("gtceu.tooltip.proxy_bind",
                     Component.literal("" + pos.getX()).withStyle(ChatFormatting.LIGHT_PURPLE),
                     Component.literal("" + pos.getY()).withStyle(ChatFormatting.LIGHT_PURPLE),
