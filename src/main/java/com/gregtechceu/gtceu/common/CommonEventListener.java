@@ -9,12 +9,9 @@ import com.gregtechceu.gtceu.api.data.chemical.material.event.PostMaterialEvent;
 import com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialFlags;
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.AlloyBlastProperty;
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.BlastProperty;
-import com.gregtechceu.gtceu.api.data.chemical.material.properties.HazardProperty;
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.PropertyKey;
-import com.gregtechceu.gtceu.api.data.chemical.material.stack.MaterialEntry;
 import com.gregtechceu.gtceu.api.data.chemical.material.stack.MaterialStack;
 import com.gregtechceu.gtceu.api.data.medicalcondition.MedicalCondition;
-import com.gregtechceu.gtceu.api.data.medicalcondition.Symptom;
 import com.gregtechceu.gtceu.api.item.IGTTool;
 import com.gregtechceu.gtceu.api.item.armor.ArmorComponentItem;
 import com.gregtechceu.gtceu.api.item.armor.ArmorUtils;
@@ -84,7 +81,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.client.event.AddAttributeTooltipsEvent;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
@@ -102,15 +98,12 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.google.common.collect.ImmutableList;
-import com.mojang.datafixers.util.Either;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.function.UnaryOperator;
 
 @EventBusSubscriber(modid = GTCEu.MOD_ID)
 public class CommonEventListener {
@@ -122,55 +115,6 @@ public class CommonEventListener {
     }
 
     @SubscribeEvent
-    public static void tickPlayerHazards(PlayerTickEvent.Post event) {
-        if (event.getEntity().level().isClientSide) {
-            return;
-        }
-
-        Player player = event.getEntity();
-        // update the tracker every second, including clearing everything when the config changes.
-        if (player.tickCount % 20 != 0) {
-            return;
-        }
-
-        MedicalConditionTracker tracker = GTCapabilityHelper.getMedicalConditionTracker(player);
-        if (!ConfigHolder.INSTANCE.gameplay.hazardsEnabled) {
-            for (MedicalCondition medicalCondition : tracker.getMedicalConditions().keySet()) {
-                tracker.removeMedicalCondition(medicalCondition);
-            }
-            return;
-        }
-
-        IItemHandler inventory = player.getCapability(Capabilities.ItemHandler.ENTITY, null);
-        if (inventory == null) {
-            return;
-        }
-
-        tracker.tick();
-
-        for (int i = 0; i < inventory.getSlots(); ++i) {
-            ItemStack stack = inventory.getStackInSlot(i);
-            Either<Material, MaterialEntry> hazardMaterial = HazardProperty.getValidHazardMaterial(stack);
-            if (hazardMaterial == null) {
-                continue;
-            }
-
-            var material = hazardMaterial.map(UnaryOperator.identity(), MaterialEntry::material);
-            HazardProperty property = material.getProperty(PropertyKey.HAZARD);
-            if (property == null) continue;
-
-            if (property.hazardTrigger.protectionType().isProtected(player)) {
-                // entity has proper safety equipment, so damage it per material every 5 seconds.
-                property.hazardTrigger.protectionType().damageEquipment(player, 1);
-                // don't progress this material condition if entity is protected
-                continue;
-            }
-            hazardMaterial.ifLeft(m -> tracker.progressRelatedCondition(m, stack.getCount()));
-            hazardMaterial.ifRight(m -> tracker.progressRelatedCondition(m, stack.getCount()));
-        }
-    }
-
-    @SubscribeEvent
     public static void onBlockStartBreak(BlockEvent.BreakEvent event) {
         if (ToolHelper.IS_AOE_BREAKING_BLOCKS.get()) {
             return;
@@ -179,31 +123,6 @@ public class CommonEventListener {
         ItemStack toolStack = event.getPlayer().getMainHandItem();
         if (toolStack.getItem() instanceof IGTTool tool) {
             tool.definition$onBlockStartBreak(toolStack, event.getPos(), event.getPlayer());
-        }
-    }
-
-    @SubscribeEvent
-    public static void onItemUseFinished(LivingEntityUseItemEvent.Finish event) {
-        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
-            return;
-        }
-
-        ItemStack usedItem = event.getItem();
-        if (usedItem.getItem().getFoodProperties(usedItem, player) != null) {
-            return;
-        }
-        MedicalConditionTracker tracker = GTCapabilityHelper.getMedicalConditionTracker(player);
-
-        var hazardMaterial = HazardProperty.getValidHazardMaterial(usedItem);
-        if (hazardMaterial == null) {
-            return;
-        }
-
-        Material material = hazardMaterial.map(UnaryOperator.identity(), MaterialEntry::material);
-        HazardProperty property = material.getProperty(PropertyKey.HAZARD);
-        if (property != null && property.hazardTrigger == HazardProperty.HazardTrigger.CONSUMPTION) {
-            hazardMaterial.ifLeft(m -> tracker.progressRelatedCondition(m, 1))
-                    .ifRight(m -> tracker.progressRelatedCondition(m, 1));
         }
     }
 
@@ -519,17 +438,6 @@ public class CommonEventListener {
                 event.setNewSpeed(event.getNewSpeed() * 5);
             }
             break;
-        }
-
-        MedicalConditionTracker tracker = GTCapabilityHelper.getMedicalConditionTracker(player);
-        if (!ConfigHolder.INSTANCE.gameplay.hazardsEnabled) {
-            return;
-        }
-        if (player.getAttributes().hasModifier(Attributes.ATTACK_SPEED, Symptom.SYMPTOM_MINING_FATIGUE_ID)) {
-            float miningFatigueModifier = (float) player.getAttributes()
-                    .getModifierValue(Attributes.ATTACK_SPEED, Symptom.SYMPTOM_MINING_FATIGUE_ID);
-            // mimic how AttributeInstance handles MULTIPLY_BASE modifiers
-            event.setNewSpeed(event.getNewSpeed() + event.getNewSpeed() * miningFatigueModifier);
         }
     }
 
