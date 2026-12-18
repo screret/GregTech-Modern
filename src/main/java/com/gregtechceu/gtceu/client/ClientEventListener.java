@@ -167,7 +167,6 @@ public class ClientEventListener {
     @SubscribeEvent
     public static void onClientTickEvent(ClientTickEvent.Post event) {
         TooltipHelper.onClientTick();
-        EnvironmentalHazardClientHandler.INSTANCE.onClientTick();
         PatternPreviewRenderer.INSTANCE.clientTick();
         GTValues.CLIENT_TIME++;
     }
