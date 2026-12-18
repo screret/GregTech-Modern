@@ -20,7 +20,7 @@ import com.gregtechceu.gtceu.api.recipe.ingredient.EnergyStack;
 import com.gregtechceu.gtceu.api.recipe.modifier.ModifierFunction;
 import com.gregtechceu.gtceu.api.recipe.modifier.ParallelLogic;
 import com.gregtechceu.gtceu.api.recipe.modifier.RecipeModifier;
-import com.gregtechceu.gtceu.common.capability.EnvironmentalHazardSavedData;
+import com.gregtechceu.gtceu.common.capability.LevelEnvironmentalHazards;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 
 import net.minecraft.Util;
@@ -93,7 +93,7 @@ public class GTRecipeModifiers {
                 if (!ConfigHolder.INSTANCE.gameplay.environmentalHazards) return ModifierFunction.IDENTITY;
                 if (!(machine.getLevel() instanceof ServerLevel serverLevel)) return ModifierFunction.NULL;
 
-                EnvironmentalHazardSavedData data = EnvironmentalHazardSavedData.getOrCreate(serverLevel);
+                LevelEnvironmentalHazards data = LevelEnvironmentalHazards.get(serverLevel);
                 BlockPos machinePos = machine.getBlockPos();
                 var zone = data.getZoneByContainedPosAndCondition(machinePos, conditionHolder.value());
                 if (zone == null) return ModifierFunction.IDENTITY;
